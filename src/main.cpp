@@ -26,7 +26,7 @@ protected:
     int m_levelID;
     std::set<std::string> m_selectedTags;
     std::function<void(std::vector<std::string>)> m_onSave;
-    EventListener<web::WebTask> m_postListener;
+    async::TaskHolder<web::WebResponse> m_postListener;
 
     bool init(int levelID, std::vector<std::string> currentTags, std::function<void(std::vector<std::string>)> onSave) {
         if (!Popup::init(380.f, 265.f)) return false;
@@ -88,9 +88,10 @@ protected:
         auto req = web::WebRequest();
         req.bodyJSON(body);
 
-        m_postListener.bind([this, tagsVec](web::WebTask::Event* e) {
-            if (web::WebResponse* res = e->getValue()) {
-                if (res->ok()) {
+        m_postListener.spawn(
+            req.post(url),
+            [this, tagsVec](web::WebResponse res) {
+                if (res.ok()) {
                     Notification::create("Сохранено!", NotificationIcon::Success)->show();
                     if (m_onSave) m_onSave(tagsVec);
                     this->onClose(nullptr);
@@ -98,8 +99,7 @@ protected:
                     Notification::create("Ошибка доступа (проверь Secret Key)!", NotificationIcon::Error)->show();
                 }
             }
-        });
-        m_postListener.setFilter(req.post(url));
+        );
     }
 
 public:
@@ -118,7 +118,7 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
     struct Fields {
         CCNode* m_iconsContainer = nullptr;
         std::vector<std::string> m_currentTags;
-        EventListener<web::WebTask> m_getListener;
+        async::TaskHolder<web::WebResponse> m_getListener;
     };
 
     bool init(GJGameLevel* level, bool challenge) {
@@ -171,10 +171,11 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
         auto url = fmt::format("{}/level/{}", Mod::get()->getSettingValue<std::string>("server-url"), levelID);
         auto req = web::WebRequest();
 
-        m_fields->m_getListener.bind([this](web::WebTask::Event* e) {
-            if (web::WebResponse* res = e->getValue()) {
-                if (res->ok()) {
-                    auto jsonRes = res->json();
+        m_fields->m_getListener.spawn(
+            req.get(url),
+            [this](web::WebResponse res) {
+                if (res.ok()) {
+                    auto jsonRes = res.json();
                     if (jsonRes.isOk()) {
                         auto json = jsonRes.unwrap();
                         m_fields->m_currentTags.clear();
@@ -189,8 +190,7 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
                     }
                 }
             }
-        });
-        m_fields->m_getListener.setFilter(req.get(url));
+        );
 
         return true;
     }
