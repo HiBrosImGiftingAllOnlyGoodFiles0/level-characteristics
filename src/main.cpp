@@ -20,7 +20,7 @@ static const std::vector<std::pair<std::string, std::string>> AVAILABLE_TAGS = {
     {"wave", "wave"}
 };
 
-// Попап-окно выбора характеристик (только для разработчика ItsNothingHeres)
+// Попап-окно выбора характеристик (панель для рейта — только для разработчика)
 class RateCharacteristicsPopup : public geode::Popup {
 protected:
     int m_levelID;
@@ -37,7 +37,7 @@ protected:
             m_selectedTags.insert(t);
         }
 
-        this->setTitle("Level Characteristics (Dev)");
+        this->setTitle("Level Characteristics (Rate)");
 
         auto menu = CCMenu::create();
         menu->setPosition(m_mainLayer->getContentSize() / 2);
@@ -98,13 +98,13 @@ protected:
             req.post(url),
             [this, tagsVec](web::WebResponse res) {
                 if (res.ok()) {
-                    Notification::create("Сохранено!", NotificationIcon::Success)->show();
+                    Notification::create("Характеристики сохранены!", NotificationIcon::Success)->show();
                     if (m_onSave) {
                         m_onSave(tagsVec);
                     }
                     this->onClose(nullptr);
                 } else {
-                    Notification::create("Ошибка доступа (проверь Secret Key)!", NotificationIcon::Error)->show();
+                    Notification::create("Ошибка: впиши Secret Key в настройках мода и запусти server.py!", NotificationIcon::Error)->show();
                 }
             }
         );
@@ -137,18 +137,18 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
 
         auto winSize = CCDirector::sharedDirector()->getWinSize();
 
-        // Размещаем иконки характеристик слева от лица сложности и оценки уровня
-        CCPoint containerPos = CCPoint(winSize.width / 2 - 125.f, winSize.height / 2 + 15.f);
+        // 1. Контейнер с иконками характеристик (видят ВСЕ игроки слева от лица сложности)
+        CCPoint containerPos = CCPoint(winSize.width / 2 - 145.f, winSize.height / 2 + 25.f);
         if (this->m_difficultySprite) {
             containerPos = CCPoint(
-                this->m_difficultySprite->getPositionX() - 42.f,
+                this->m_difficultySprite->getPositionX() - 48.f,
                 this->m_difficultySprite->getPositionY()
             );
         }
 
         m_fields->m_iconsContainer = CCNode::create();
         m_fields->m_iconsContainer->setPosition(containerPos);
-        m_fields->m_iconsContainer->setContentSize(CCSize(36.f, 120.f));
+        m_fields->m_iconsContainer->setContentSize(CCSize(36.f, 130.f));
         m_fields->m_iconsContainer->setLayout(
             ColumnLayout::create()
                 ->setGap(4.f)
@@ -157,12 +157,20 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
         );
         this->addChild(m_fields->m_iconsContainer, 10);
 
-        // Кнопка оценки характеристик для разработчика
-        auto secret = Mod::get()->getSettingValue<std::string>("admin-secret");
-        if (!secret.empty()) {
-            auto devSpr = CCSprite::createWithSpriteFrameName("GJ_starsIcon_001.png");
-            devSpr->setScale(0.75f);
-            auto devBtn = CCMenuItemExt::createSpriteExtra(devSpr, [this, levelID](CCMenuItemSpriteExtra*) {
+        // 2. Кнопка рейта характеристик (появляется ТОЛЬКО у разработчика ItsNothingHeres)
+        std::string currentUser = "";
+        if (auto accManager = GJAccountManager::sharedState()) {
+            currentUser = accManager->m_username;
+        }
+
+        if (currentUser == "ItsNothingHeres") {
+            auto btnSpr = CircleButtonSprite::createWithSpriteFrameName(
+                "GJ_starsIcon_001.png",
+                1.f,
+                CircleBaseColor::Green,
+                CircleBaseSize::Medium
+            );
+            auto devBtn = CCMenuItemExt::createSpriteExtra(btnSpr, [this, levelID](CCMenuItemSpriteExtra*) {
                 RateCharacteristicsPopup::create(levelID, m_fields->m_currentTags, [this](std::vector<std::string> newTags) {
                     m_fields->m_currentTags = newTags;
                     this->updateTagsIcons();
@@ -170,12 +178,12 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
             });
 
             auto menu = CCMenu::create();
-            menu->setPosition(CCPoint(winSize.width - 35.f, winSize.height - 95.f));
+            menu->setPosition(CCPoint(34.f, winSize.height / 2 + 12.f));
             menu->addChild(devBtn);
             this->addChild(menu, 10);
         }
 
-        // Запрос тегов с сервера
+        // 3. Запрос тегов с сервера (для всех игроков)
         auto url = fmt::format("{}/level/{}", Mod::get()->getSettingValue<std::string>("server-url"), levelID);
         auto req = web::WebRequest();
 
@@ -220,8 +228,7 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
             auto spr = CCSprite::create(sprPath.c_str());
 
             if (spr) {
-                // Сжимаем 512x512 до чётких ~28x28 пикселей на экране
-                spr->setScale(0.055f);
+                spr->setScale(0.052f);
                 m_fields->m_iconsContainer->addChild(spr);
             } else {
                 auto fallback = CCLabelBMFont::create(tag.c_str(), "chatFont.fnt");
