@@ -1,0 +1,29 @@
+{
+  "geode": "6.1.0",
+  "gd": {
+    "win": "*"
+  },
+  "version": "v1.0.0",
+  "id": "itsnothingheres.level-characteristics",
+  "name": "Level Characteristics",
+  "developer": "ItsNothingHeres",
+  "description": "Displays level gameplay characteristics (speed, midspeed, speed+, tech, etc.) like BeatLeader.",
+  "resources": {
+    "sprites": [
+      "resources/*.png"
+    ]
+  },
+  "settings": {
+    "server-url": {
+      "type": "string",
+      "name": "Server URL",
+      "default": "http://127.0.0.1:8080"
+    },
+    "admin-secret": {
+      "type": "string",
+      "name": "Developer Secret Key",
+      "description": "idk what here need to write",
+      "default": ""
+    }
+  }
+}
