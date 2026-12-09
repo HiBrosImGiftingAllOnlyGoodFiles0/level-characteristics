@@ -33,7 +33,9 @@ protected:
 
         m_levelID = levelID;
         m_onSave = onSave;
-        for (auto& t : currentTags) m_selectedTags.insert(t);
+        for (const auto& t : currentTags) {
+            m_selectedTags.insert(t);
+        }
 
         this->setTitle("Level Characteristics (Dev)");
 
@@ -41,7 +43,8 @@ protected:
         menu->setPosition(m_mainLayer->getContentSize() / 2);
         m_mainLayer->addChild(menu);
 
-        int col = 0, row = 0;
+        int col = 0;
+        int row = 0;
         for (const auto& [tag, file] : AVAILABLE_TAGS) {
             bool active = m_selectedTags.count(tag) > 0;
             auto label = CCLabelBMFont::create(tag.c_str(), active ? "goldFont.fnt" : "bigFont.fnt");
@@ -57,18 +60,21 @@ protected:
                 }
             });
 
-            btn->setPosition({ -115.f + col * 115.f, 65.f - row * 32.f });
+            btn->setPosition(CCPoint(-115.f + col * 115.f, 65.f - row * 32.f));
             menu->addChild(btn);
 
             col++;
-            if (col >= 3) { col = 0; row++; }
+            if (col >= 3) {
+                col = 0;
+                row++;
+            }
         }
 
         auto saveSpr = ButtonSprite::create("Save", "goldFont.fnt", "GJ_button_01.png", 0.8f);
         auto saveBtn = CCMenuItemExt::createSpriteExtra(saveSpr, [this](CCMenuItemSpriteExtra*) {
             this->sendToServer();
         });
-        saveBtn->setPosition({ 0.f, -95.f });
+        saveBtn->setPosition(CCPoint(0.f, -95.f));
         menu->addChild(saveBtn);
 
         return true;
@@ -93,7 +99,9 @@ protected:
             [this, tagsVec](web::WebResponse res) {
                 if (res.ok()) {
                     Notification::create("Сохранено!", NotificationIcon::Success)->show();
-                    if (m_onSave) m_onSave(tagsVec);
+                    if (m_onSave) {
+                        m_onSave(tagsVec);
+                    }
                     this->onClose(nullptr);
                 } else {
                     Notification::create("Ошибка доступа (проверь Secret Key)!", NotificationIcon::Error)->show();
@@ -130,17 +138,17 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
         auto winSize = CCDirector::sharedDirector()->getWinSize();
 
         // Размещаем иконки характеристик слева от лица сложности и оценки уровня
-        CCPoint containerPos = { winSize.width / 2 - 125.f, winSize.height / 2 + 15.f };
+        CCPoint containerPos = CCPoint(winSize.width / 2 - 125.f, winSize.height / 2 + 15.f);
         if (this->m_difficultySprite) {
-            containerPos = {
+            containerPos = CCPoint(
                 this->m_difficultySprite->getPositionX() - 42.f,
                 this->m_difficultySprite->getPositionY()
-            };
+            );
         }
 
         m_fields->m_iconsContainer = CCNode::create();
         m_fields->m_iconsContainer->setPosition(containerPos);
-        m_fields->m_iconsContainer->setContentSize({ 36.f, 120.f });
+        m_fields->m_iconsContainer->setContentSize(CCSize(36.f, 120.f));
         m_fields->m_iconsContainer->setLayout(
             ColumnLayout::create()
                 ->setGap(4.f)
@@ -162,7 +170,7 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
             });
 
             auto menu = CCMenu::create();
-            menu->setPosition({ winSize.width - 35.f, winSize.height - 95.f });
+            menu->setPosition(CCPoint(winSize.width - 35.f, winSize.height - 95.f));
             menu->addChild(devBtn);
             this->addChild(menu, 10);
         }
@@ -180,7 +188,7 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
                         auto json = jsonRes.unwrap();
                         m_fields->m_currentTags.clear();
                         if (json.contains("tags") && json["tags"].isArray()) {
-                            for (auto& item : json["tags"].asArray().unwrap()) {
+                            for (const auto& item : json["tags"].asArray().unwrap()) {
                                 if (item.isString()) {
                                     m_fields->m_currentTags.push_back(item.asString().unwrap());
                                 }
@@ -202,7 +210,10 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
         for (const auto& tag : m_fields->m_currentTags) {
             std::string fileName = tag;
             for (const auto& [t, f] : AVAILABLE_TAGS) {
-                if (t == tag) { fileName = f; break; }
+                if (t == tag) {
+                    fileName = f;
+                    break;
+                }
             }
 
             std::string sprPath = fmt::format("{}/{}.png", Mod::get()->getID(), fileName);
